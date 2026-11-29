@@ -1,0 +1,35 @@
+{
+  "schemaVersion": 1,
+  "id": "cult",
+  "version": "${version}",
+  "name": "cult",
+  "description": "",
+  "authors": [],
+  "contact": {},
+  "license": "GPL-3.0",
+  "icon": "assets/cult/icon.png",
+  "environment": "*",
+  "entrypoints": {
+    "fabric-datagen": [
+      "fuukoanon.cult.client.CultDataGenerator"
+    ],
+    "client": [
+      "fuukoanon.cult.client.CultClient"
+    ],
+    "main": [
+      "fuukoanon.cult.Cult"
+    ]
+  },
+  "mixins": [
+    "cult.mixins.json",
+    {
+      "config": "cult.client.mixins.json",
+      "environment": "client"
+    }
+  ],
+  "depends": {
+    "fabricloader": ">=${loader_version}",
+    "fabric-api": "*",
+    "minecraft": "${minecraft_version}"
+  }
+}
