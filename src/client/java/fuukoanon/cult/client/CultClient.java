@@ -11,6 +11,8 @@ import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.resources.Identifier;
 
+import static fuukoanon.cult.Cult.currentMood;
+
 public class CultClient implements ClientModInitializer {
 
     private static final String godsMoodUIDescription = "Gods Mood: ";
@@ -29,8 +31,9 @@ public class CultClient implements ClientModInitializer {
     private static void renderMood(GuiGraphicsExtractor graphics, DeltaTracker tickCounter) {
         Minecraft client = Minecraft.getInstance();
         if (client.player == null) return;
-
-        String text = godsMoodUIDescription + currentMood.displayType;
+        if (client.gui.hud.isHidden()) return;
+        if (currentMood == null) return;
+        String text = godsMoodUIDescription.concat(currentMood.displayType);
         int color = currentMood.color;
         graphics.text(client.font, text, ui_pos_x, ui_pos_y, color, true);
     }

@@ -3,10 +3,16 @@ package fuukoanon.cult;
 import net.fabricmc.api.ModInitializer;
 import net.fabricmc.fabric.api.event.lifecycle.v1.ServerTickEvents;
 import net.fabricmc.fabric.api.event.player.UseEntityCallback;
+import net.minecraft.ChatFormatting;
 import net.minecraft.core.BlockPos;
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerLevel;
+import net.minecraft.world.InteractionHand;
 import net.minecraft.world.InteractionResult;
+import net.minecraft.world.entity.Entity;
+import net.minecraft.world.entity.EntitySpawnReason;
+import net.minecraft.world.entity.EntityTypes;
+import net.minecraft.world.entity.LightningBolt;
 import net.minecraft.world.entity.animal.cow.Cow;
 import net.minecraft.world.entity.animal.pig.Pig;
 import net.minecraft.world.entity.animal.sheep.Sheep;
@@ -17,9 +23,8 @@ import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.world.level.block.entity.SignBlockEntity;
 import net.minecraft.world.level.block.entity.SignText;
 import net.minecraft.world.level.block.entity.SignTextSlot;
-import java.util.List;
 
-import fuukoanon.cult.Moods;
+import java.util.List;
 
 public class Cult implements ModInitializer {
 
@@ -27,20 +32,21 @@ public class Cult implements ModInitializer {
     static final double divineWrathTriggerThreshold = 0.75;
     static final String wrathMsg = "You angered the gods. Sacrifice a suitable present for them or else expect their wrath";
     static final String indifferenceMsg = "The gods seem indifferent";
-    public static Moods currentMood = Moods.INDIFFERENT;
+    static final String pleasedMsg = "The gods are pleased with your deeds.";
+    public static Moods currentMood = Moods.WRATHFUL;
 
     @Override
     public void onInitialize() {
         ServerTickEvents.END_LEVEL_TICK.register(level -> {
             if (level.dimension() == Level.OVERWORLD) {
-                if (!level.isRaining()) {
-                    level.getServer().setWeatherParameters(0, Integer.MAX_VALUE, true, true);
+                if (!level.isRaining() && currentMood == Moods.WRATHFUL) {
+                    level.getServer().setWeatherParameters(0, 24000, true, true);
                 }
             }
         });
 
         UseEntityCallback.EVENT.register((player, level, hand, entity, hitResult) -> {
-            if (level.isClientSide())
+            if (level.isClientSide() && hand != InteractionHand.MAIN_HAND)
                 return InteractionResult.PASS;
 
             if (!(entity instanceof Cow || entity instanceof Pig || entity instanceof Sheep))
@@ -56,8 +62,7 @@ public class Cult implements ModInitializer {
                 if (!hasSacrificeSign(level, pos))
                     continue;
 
-                entity.discard();
-                triggerDivineWrath(level, player);
+                sacrificeAnimal(level, player, entity);
                 return InteractionResult.SUCCESS;
             }
             return InteractionResult.PASS;
@@ -83,18 +88,21 @@ public class Cult implements ModInitializer {
         }
         return false;
     }
-    private void triggerDivineWrath(Level level, Player player) {
+    private void sacrificeAnimal(Level level, Player player, Entity entity) {
         if (level instanceof ServerLevel serverLevel) {
-            if (!(serverLevel.getRandom().nextFloat() < divineWrathTriggerThreshold)){
-                serverLevel.getServer().setWeatherParameters(0, Integer.MAX_VALUE, true, true);
-                player.sendSystemMessage(Component.literal(wrathMsg));
+            // After sacrificing the deities have been pleased for 20 minutes
+            serverLevel.getServer().setWeatherParameters(0, 120000, false, false);
 
-                // note: only updates the integrated server
-                currentMood = Moods.WRATHFUL;
-            } else {
-                player.sendSystemMessage(Component.literal(indifferenceMsg));
-                currentMood = Moods.INDIFFERENT;
+            LightningBolt lightning = EntityTypes.LIGHTNING_BOLT.create(level, EntitySpawnReason.TRIGGERED);
+            if (lightning != null) {
+                lightning.setPos(entity.getX(), entity.getY(), entity.getZ());
+                level.addFreshEntity(lightning);
+                entity.kill(serverLevel); // In case the lightning did not kill it
+                //entity.discard();
+                // The entity is not being discarded, since theoretically it should get killed by the lightning
             }
+            player.sendSystemMessage(Component.literal(pleasedMsg).withStyle(ChatFormatting.BOLD, ChatFormatting.GOLD));
+            currentMood = Moods.PLEASED;
         }
     }
 }
