@@ -1,72 +1,99 @@
 package fuukoanon.cult;
 
 import net.fabricmc.api.ModInitializer;
+import net.fabricmc.fabric.api.event.lifecycle.v1.ServerTickEvents;
 import net.fabricmc.fabric.api.event.player.UseEntityCallback;
-import net.minecraft.block.ChestBlock;
-import net.minecraft.block.entity.BlockEntity;
-import net.minecraft.block.entity.SignBlockEntity;
-import net.minecraft.block.entity.SignText;
-import net.minecraft.entity.passive.CowEntity;
-import net.minecraft.entity.passive.PigEntity;
-import net.minecraft.entity.passive.SheepEntity;
-import net.minecraft.entity.player.PlayerEntity;
-import net.minecraft.server.world.ServerWorld;
-import net.minecraft.text.Text;
-import net.minecraft.util.ActionResult;
-import net.minecraft.util.math.BlockPos;
-import net.minecraft.world.World;
+import net.minecraft.core.BlockPos;
+import net.minecraft.network.chat.Component;
+import net.minecraft.server.level.ServerLevel;
+import net.minecraft.world.InteractionResult;
+import net.minecraft.world.entity.animal.cow.Cow;
+import net.minecraft.world.entity.animal.pig.Pig;
+import net.minecraft.world.entity.animal.sheep.Sheep;
+import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.level.Level;
+import net.minecraft.world.level.block.ChestBlock;
+import net.minecraft.world.level.block.entity.BlockEntity;
+import net.minecraft.world.level.block.entity.SignBlockEntity;
+import net.minecraft.world.level.block.entity.SignText;
+import net.minecraft.world.level.block.entity.SignTextSlot;
+import java.util.List;
+
+import fuukoanon.cult.Moods;
 
 public class Cult implements ModInitializer {
 
     static final String sacrificeSignValue = "sacrifice";
     static final double divineWrathTriggerThreshold = 0.75;
-    static final String wrathMsg = "You angered the gods. Sacrifice a suitable present for them or else expect their wrath":
+    static final String wrathMsg = "You angered the gods. Sacrifice a suitable present for them or else expect their wrath";
     static final String indifferenceMsg = "The gods seem indifferent";
+    public static Moods currentMood = Moods.INDIFFERENT;
 
     @Override
     public void onInitialize() {
-        UseEntityCallback.EVENT.register((player, world, hand, entity, hitResults) -> {
-            if (world.isClient)
-                return ActionResult.PASS;
-            if (!(entity instanceof CowEntity || entity instanceof PigEntity || entity instanceof SheepEntity))
-                return ActionResult.PASS;
-            for (BlockPos pos : BlockPos.iterateOutwards(player.getBlockPos(), 3, 3, 3)) {
-                if (!(world.getBlockState(pos).getBlock() instanceof ChestBlock))
-                    continue;
-                if (!hasSacrificeSign(world, pos))
-                    continue;
-                entity.discard();
-                triggerDivineWrath(world, player);
-                return ActionResult.SUCCESS;
+        ServerTickEvents.END_LEVEL_TICK.register(level -> {
+            if (level.dimension() == Level.OVERWORLD) {
+                if (!level.isRaining()) {
+                    level.getServer().setWeatherParameters(0, Integer.MAX_VALUE, true, true);
+                }
             }
-            return ActionResult.PASS;
+        });
+
+        UseEntityCallback.EVENT.register((player, level, hand, entity, hitResult) -> {
+            if (level.isClientSide())
+                return InteractionResult.PASS;
+
+            if (!(entity instanceof Cow || entity instanceof Pig || entity instanceof Sheep))
+                return InteractionResult.PASS;
+
+            BlockPos center = player.blockPosition();
+            for (BlockPos pos : BlockPos.betweenClosed(
+                    center.offset(-3, -3, -3),
+                    center.offset(3, 3, 3))) {
+
+                if (!(level.getBlockState(pos).getBlock() instanceof ChestBlock))
+                    continue;
+                if (!hasSacrificeSign(level, pos))
+                    continue;
+
+                entity.discard();
+                triggerDivineWrath(level, player);
+                return InteractionResult.SUCCESS;
+            }
+            return InteractionResult.PASS;
         });
     }
 
-    private boolean hasSacrificeSign(World world, BlockPos chestPos) {
-        for (BlockPos offset : BlockPos.iterate(chestPos.add(-1, 0, -1), chestPos.add(1, 1, 1))) {
-            BlockEntity be = world.getBlockEntity(offset);
+    private boolean hasSacrificeSign(Level level, BlockPos chestPos) {
+        for (BlockPos offset : BlockPos.betweenClosed(
+                chestPos.offset(-1, 0, -1),
+                chestPos.offset(1, 1, 1))) {
 
+            BlockEntity be = level.getBlockEntity(offset);
             if (!(be instanceof SignBlockEntity sign))
                 continue;
 
-            SignText front = sign.getFrontText();
-            // Check all 4 lines of the sign
-            for (int i = 0; i < 4; i++) { // was i <= 4
-                if (front.getMessage(i, false).getString().equalsIgnoreCase(sacrificeSignValue)) { // added missing ")"
+            SignText front = sign.getText(SignTextSlot.FRONT);
+
+            List<Component> messages = front.getMessages(false);
+            for (Component message : messages) {
+                if (message.getString().equalsIgnoreCase(sacrificeSignValue))
                     return true;
-                }
             }
         }
+        return false;
     }
+    private void triggerDivineWrath(Level level, Player player) {
+        if (level instanceof ServerLevel serverLevel) {
+            if (!(serverLevel.getRandom().nextFloat() < divineWrathTriggerThreshold)){
+                serverLevel.getServer().setWeatherParameters(0, Integer.MAX_VALUE, true, true);
+                player.sendSystemMessage(Component.literal(wrathMsg));
 
-    private void triggerDivineWrath(World world, PlayerEntity player) {
-        if (world instanceof ServerWorld serverWorld) {
-            if (serverWorld.random.nextFloat() < divineWrathTriggerThreshold) {
-                serverWorld.setWeather(0, 6000, true, true);
-                player.sendMessage(Text.literal(wrathMsg));
+                // note: only updates the integrated server
+                currentMood = Moods.WRATHFUL;
             } else {
-                player.sendMessage(Text.literal(indifferenceMsg));
+                player.sendSystemMessage(Component.literal(indifferenceMsg));
+                currentMood = Moods.INDIFFERENT;
             }
         }
     }
