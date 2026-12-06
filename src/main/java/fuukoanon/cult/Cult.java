@@ -1,12 +1,14 @@
 package fuukoanon.cult;
 
 import net.fabricmc.api.ModInitializer;
+import net.fabricmc.fabric.api.command.v2.CommandRegistrationCallback;
 import net.fabricmc.fabric.api.event.lifecycle.v1.ServerTickEvents;
 import net.fabricmc.fabric.api.event.player.UseEntityCallback;
 import net.minecraft.ChatFormatting;
 import net.minecraft.core.BlockPos;
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerLevel;
+import net.minecraft.server.permissions.Permissions;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.InteractionResult;
 import net.minecraft.world.entity.Entity;
@@ -23,8 +25,13 @@ import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.world.level.block.entity.SignBlockEntity;
 import net.minecraft.world.level.block.entity.SignText;
 import net.minecraft.world.level.block.entity.SignTextSlot;
-
 import java.util.List;
+import static net.minecraft.commands.Commands.literal;
+import static fuukoanon.cult.Commands.setMoodCmd;
+import static fuukoanon.cult.MoodsSettings.currentMood;
+
+import fuukoanon.cult.Moods;
+import fuukoanon.cult.MoodsSettings;
 
 public class Cult implements ModInitializer {
 
@@ -33,17 +40,26 @@ public class Cult implements ModInitializer {
     static final String wrathMsg = "You angered the gods. Sacrifice a suitable present for them or else expect their wrath";
     static final String indifferenceMsg = "The gods seem indifferent";
     static final String pleasedMsg = "The gods are pleased with your deeds.";
-    public static Moods currentMood = Moods.WRATHFUL;
+
 
     @Override
     public void onInitialize() {
         ServerTickEvents.END_LEVEL_TICK.register(level -> {
             if (level.dimension() == Level.OVERWORLD) {
                 if (!level.isRaining() && currentMood == Moods.WRATHFUL) {
-                    level.getServer().setWeatherParameters(0, 24000, true, true);
+                    level.getServer().setWeatherParameters(0, Integer.MAX_VALUE, true, true);
                 }
             }
         });
+
+        CommandRegistrationCallback.EVENT.register((dispatcher, reg, env) ->
+                dispatcher.register(literal("godmood")
+                        .requires(source -> source.permissions().hasPermission(Permissions.COMMANDS_MODERATOR))
+                        .then(literal("wrathful").executes(ctx -> setMoodCmd(ctx.getSource(), Moods.WRATHFUL)))
+                        .then(literal("pleased").executes(ctx -> setMoodCmd(ctx.getSource(), Moods.PLEASED)))
+                        .then(literal("indifferent").executes(ctx -> setMoodCmd(ctx.getSource(), Moods.INDIFFERENT)))
+                )
+        );
 
         UseEntityCallback.EVENT.register((player, level, hand, entity, hitResult) -> {
             if (level.isClientSide() && hand != InteractionHand.MAIN_HAND)
@@ -102,7 +118,7 @@ public class Cult implements ModInitializer {
                 // The entity is not being discarded, since theoretically it should get killed by the lightning
             }
             player.sendSystemMessage(Component.literal(pleasedMsg).withStyle(ChatFormatting.BOLD, ChatFormatting.GOLD));
-            currentMood = Moods.PLEASED;
+            MoodsSettings.setMood(Moods.PLEASED);
         }
     }
 }
