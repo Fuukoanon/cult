@@ -25,13 +25,12 @@ import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.world.level.block.entity.SignBlockEntity;
 import net.minecraft.world.level.block.entity.SignText;
 import net.minecraft.world.level.block.entity.SignTextSlot;
+
 import java.util.List;
-import static net.minecraft.commands.Commands.literal;
+
 import static fuukoanon.cult.Commands.setMoodCmd;
 import static fuukoanon.cult.MoodsSettings.currentMood;
-
-import fuukoanon.cult.Moods;
-import fuukoanon.cult.MoodsSettings;
+import static net.minecraft.commands.Commands.literal;
 
 public class Cult implements ModInitializer {
 
