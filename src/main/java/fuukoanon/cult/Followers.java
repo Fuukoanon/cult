@@ -10,6 +10,8 @@ import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.entity.npc.villager.Villager;
 
+import static fuukoanon.cult.Conversion.CONVERTED;
+
 public class Followers {
     public static int count = 0;
 
@@ -23,6 +25,13 @@ public class Followers {
             return InteractionResult.PASS;
         if (!(entity instanceof Villager villager))
             return InteractionResult.PASS;
+
+        if (villager.hasAttached(CONVERTED)) {
+            player.sendSystemMessage(
+                    Component.translatable("cult.villager_debate.past_conversion").withStyle(ChatFormatting.GRAY)
+            );
+            return InteractionResult.PASS;
+        }
 
         String[] villagerDiscussionLines = {
                 "cult.villager_debate.villager.1",
@@ -56,13 +65,18 @@ public class Followers {
             player.sendSystemMessage(
                     Component.translatable("cult.villager_debate.success").withStyle(ChatFormatting.GOLD)
             );
-
+            villager.setAttached(CONVERTED, true);
+            villager.setCustomName(
+                    Component.literal("CULTIST")
+            );
+            villager.setCustomNameVisible(true);
+            villager.setPersistenceRequired();
             count++; // increase the count of followers
 
             MoodsSettings.currentMood = Moods.PLEASED;
         } else {
             player.sendSystemMessage(
-                    Component.translatable("cult.debate.failure").withStyle(ChatFormatting.RED)
+                    Component.translatable("cult.villager_debate.failure").withStyle(ChatFormatting.RED)
             );
             MoodsSettings.currentMood = Moods.WRATHFUL;
         }

@@ -7,10 +7,12 @@
 
   "cult.villager_debate.player.1": "If you don't join, you will rot in hell eternally",
   "cult.villager_debate.player.2": "GOD loves you, sinner. So does our LEADER. It's a community of equals",
-  "cult.villager_debate.player.3": "THE BOOK is the manifestitation of GOD's will. Refusing it would be silly.",
+  "cult.villager_debate.player.3": "THE BOOK is the manifestation of GOD's will. Refusing it would be silly.",
   "cult.villager_debate.player.4": "GOD also loves the stubborn, like you, retard",
   "cult.villager_debate.player.5": "This world will die, but people in our special community will see eternal light!",
 
   "cult.villager_debate.success": "Dreadfully and hesitantly the villager nods. They have joined the cult.",
-  "cult.villager_debate.failure": "The villager is overwhelmed and you don't seem a bit closer to fulfilling your mission"
+  "cult.villager_debate.failure": "The villager is overwhelmed and you don't seem a bit closer to fulfilling your mission",
+
+  "cult.villager_debate.past_conversion" : "This villager is already converted."
 }
