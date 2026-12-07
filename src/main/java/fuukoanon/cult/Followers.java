@@ -59,7 +59,7 @@ public class Followers {
                 Component.translatable(playerDiscussionLines[pIndex]).withStyle(ChatFormatting.YELLOW)
         );
 
-        boolean successProbability = player.getRandom().nextFloat() < 0.3f;
+        boolean successProbability = player.getRandom().nextFloat() < 0.15f;
 
         if (successProbability) {
             player.sendSystemMessage(
