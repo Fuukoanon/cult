@@ -1,5 +1,6 @@
 package fuukoanon.cult;
 
+import fuukoanon.cult.items.CultBook;
 import net.fabricmc.api.ModInitializer;
 import net.fabricmc.fabric.api.command.v2.CommandRegistrationCallback;
 import net.fabricmc.fabric.api.event.lifecycle.v1.ServerTickEvents;
@@ -11,20 +12,23 @@ import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.permissions.Permissions;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.InteractionResult;
-import net.minecraft.world.entity.Entity;
-import net.minecraft.world.entity.EntitySpawnReason;
-import net.minecraft.world.entity.EntityTypes;
-import net.minecraft.world.entity.LightningBolt;
+import net.minecraft.world.entity.*;
 import net.minecraft.world.entity.animal.cow.Cow;
 import net.minecraft.world.entity.animal.pig.Pig;
 import net.minecraft.world.entity.animal.sheep.Sheep;
+import net.minecraft.world.entity.npc.villager.Villager;
 import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.item.CreativeModeTabs;
+import net.minecraft.world.item.Item;
+import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.ChestBlock;
 import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.world.level.block.entity.SignBlockEntity;
 import net.minecraft.world.level.block.entity.SignText;
 import net.minecraft.world.level.block.entity.SignTextSlot;
+import net.fabricmc.fabric.api.creativetab.v1.CreativeModeTabEvents;
+import org.spongepowered.asm.mixin.transformer.ClassInfo;
 
 import java.util.List;
 
@@ -43,12 +47,25 @@ public class Cult implements ModInitializer {
 
     @Override
     public void onInitialize() {
+        CultBook.initialize();
+
         ServerTickEvents.END_LEVEL_TICK.register(level -> {
             if (level.dimension() == Level.OVERWORLD) {
                 if (!level.isRaining() && currentMood == Moods.WRATHFUL) {
                     level.getServer().setWeatherParameters(0, Integer.MAX_VALUE, true, true);
                 }
             }
+        });
+
+        UseEntityCallback.EVENT.register((player, level, hand, entity, hitResult) -> {
+            ItemStack stack = player.getItemInHand(hand);
+            if (stack.is(CultBook.CULT_BOOK)) {
+                InteractionResult result = Followers.convinceVillager(player, level, entity, hand);
+                if (result != InteractionResult.PASS) {
+                    return result;
+                }
+            }
+            return InteractionResult.PASS;
         });
 
         CommandRegistrationCallback.EVENT.register((dispatcher, reg, env) ->

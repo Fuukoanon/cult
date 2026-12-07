@@ -54,7 +54,7 @@ class UIMoods extends UIElements {
 class UIFollowership extends UIElements {
     static final UIFollowership INSTANCE = new UIFollowership();
     private UIFollowership() {
-        super("Followership: ", 4, 11);
+        super("Followership: ", 4, 15);
     }
     @Override
     String getInfo() {
