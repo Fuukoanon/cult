@@ -11,5 +11,6 @@ public final class Conversion {
             .initializer(() -> false)
             .buildAndRegister(Identifier.fromNamespaceAndPath("cult", "converted"));
 
-    private Conversion() {}
+    private Conversion() {
+    }
 }

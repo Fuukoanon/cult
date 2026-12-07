@@ -7,6 +7,7 @@ public enum Moods {
 
     public final String displayType;
     public final int color;
+
     Moods(String displayType, int color) {
         this.displayType = displayType;
         this.color = color;

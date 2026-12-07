@@ -30,7 +30,7 @@ public class UIElements {
         if (client.player == null) return;
         if (client.gui.hud.isHidden()) return;
         if (MoodsSettings.currentMood == null) return;
-        int color =  0xff000000 | getColor();
+        int color = 0xff000000 | getColor();
         String text = description.concat(getInfo());
         graphics.text(client.font, text, posX, posY, color, true);
     }
@@ -38,13 +38,16 @@ public class UIElements {
 
 class UIMoods extends UIElements {
     static final UIMoods INSTANCE = new UIMoods();
+
     private UIMoods() {
         super("Mood of the Gods: ", 4, 4);
     }
+
     @Override
     String getInfo() {
         return MoodsSettings.currentMood.displayType;
     }
+
     @Override
     int getColor() {
         return MoodsSettings.currentMood.color;
@@ -53,13 +56,16 @@ class UIMoods extends UIElements {
 
 class UIFollowership extends UIElements {
     static final UIFollowership INSTANCE = new UIFollowership();
+
     private UIFollowership() {
         super("Followership: ", 4, 15);
     }
+
     @Override
     String getInfo() {
         return String.valueOf(Followers.count);
     }
+
     @Override
     int getColor() {
         return 0xffffff; // the whitest white
